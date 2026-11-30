@@ -51,6 +51,34 @@ func TestDropUnmanageableResources(t *testing.T) {
 	})
 }
 
+func TestProcessCustomCasesV5CertificatePack(t *testing.T) {
+	advanced := map[string]interface{}{"id": "a", "type": "advanced"}
+	universal := map[string]interface{}{"id": "b", "type": "universal"}
+	totalTLS := map[string]interface{}{"id": "c", "type": "total_tls"}
+	sniCustom := map[string]interface{}{"id": "d", "type": "sni_custom"}
+
+	t.Run("keeps only orderable packs", func(t *testing.T) {
+		response := []interface{}{universal, advanced, totalTLS, sniCustom}
+		processCustomCasesV5(&response, "cloudflare_certificate_pack", "")
+		assert.Equal(t, []interface{}{advanced}, response)
+	})
+
+	t.Run("drops a pack with no type", func(t *testing.T) {
+		// `type` is required by the provider, so a pack without one could not
+		// be applied either.
+		noType := map[string]interface{}{"id": "e"}
+		response := []interface{}{noType, advanced}
+		processCustomCasesV5(&response, "cloudflare_certificate_pack", "")
+		assert.Equal(t, []interface{}{advanced}, response)
+	})
+
+	t.Run("handles a zone with only system-created packs", func(t *testing.T) {
+		response := []interface{}{universal, totalTLS}
+		processCustomCasesV5(&response, "cloudflare_certificate_pack", "")
+		assert.Empty(t, response)
+	})
+}
+
 func TestSortResourcesForStableNaming(t *testing.T) {
 	ids := func(response []interface{}) []string {
 		out := make([]string, 0, len(response))

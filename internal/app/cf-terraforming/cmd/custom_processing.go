@@ -109,6 +109,31 @@ func sortResourcesForStableNaming(response *[]interface{}, resourceType string) 
 	})
 }
 
+// orderableCertificatePackType is the only certificate pack type that can be
+// ordered through POST /zones/{zone_id}/ssl/certificate_packs/order, and so the
+// only value the provider accepts for `cloudflare_certificate_pack.type` (v4
+// and v5 alike).
+//
+// The list endpoint also returns packs Cloudflare creates on the zone's behalf,
+// such as "universal" (Universal SSL, `cloudflare_universal_ssl_setting`) and
+// "total_tls" (`cloudflare_total_tls`). Configuration generated for those fails
+// `terraform validate`, and import blocks for them name resources Terraform
+// cannot create.
+const orderableCertificatePackType = "advanced"
+
+// keepOrderableCertificatePacks removes certificate packs the provider cannot
+// manage, keeping only the orderable type. Both `generate` and `import` reach
+// this through getAPIResponse under provider v5, so they enumerate the same set.
+func keepOrderableCertificatePacks(response *[]interface{}) {
+	filtered := make([]interface{}, 0, len(*response))
+	for _, r := range *response {
+		if stringAttr(r, "type") == orderableCertificatePackType {
+			filtered = append(filtered, r)
+		}
+	}
+	*response = filtered
+}
+
 func processCustomCasesV5(response *[]interface{}, resourceType string, pathParam string) {
 	resourceCount := len(*response)
 	switch resourceType {
@@ -122,6 +147,8 @@ func processCustomCasesV5(response *[]interface{}, resourceType string, pathPara
 				delete((*response)[i].(map[string]interface{})["managed_response_headers"].([]interface{})[j].(map[string]interface{}), "has_conflict")
 			}
 		}
+	case "cloudflare_certificate_pack":
+		keepOrderableCertificatePacks(response)
 	case "cloudflare_r2_bucket":
 		denestResponses(response, resourceCount, "buckets")
 	case "cloudflare_account_member":

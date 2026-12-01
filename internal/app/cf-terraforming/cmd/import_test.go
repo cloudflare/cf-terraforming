@@ -94,6 +94,7 @@ func TestResourceImportV5(t *testing.T) {
 		"cloudflare regional hostnames":                            {identiferType: "zone", resourceType: "cloudflare_regional_hostname", testdataFilename: "cloudflare_regional_hostname"},
 		"cloudflare regional tiered cache":                         {identiferType: "zone", resourceType: "cloudflare_regional_tiered_cache", testdataFilename: "cloudflare_regional_tiered_cache"},
 		"cloudflare total tls":                                     {identiferType: "zone", resourceType: "cloudflare_total_tls", testdataFilename: "cloudflare_total_tls"},
+		"cloudflare universal ssl setting":                         {identiferType: "zone", resourceType: "cloudflare_universal_ssl_setting", testdataFilename: "cloudflare_universal_ssl_setting"},
 		"cloudflare turnstile widget no domains":                   {identiferType: "account", resourceType: "cloudflare_turnstile_widget", testdataFilename: "cloudflare_turnstile_widget_no_domains"},
 		"cloudflare url normalization settings":                    {identiferType: "zone", resourceType: "cloudflare_url_normalization_settings", testdataFilename: "cloudflare_url_normalization_settings"},
 		"cloudflare waiting room event":                            {identiferType: "zone", resourceType: "cloudflare_waiting_room_event", testdataFilename: "cloudflare_waiting_room_event", cliFlags: "cloudflare_waiting_room_event=e7f9e4c190ea8d6c66cab32ac110f39a"},

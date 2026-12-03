@@ -39,6 +39,17 @@ var (
 	}
 
 	deprecatedResources = []string{"cloudflare_firewall_rule"}
+
+	// resourcesWithoutInjectedZoneID have an optional zone_id that isn't the
+	// zone the resource lives in, so --zone isn't written into it. zone_id is
+	// written only when the API response carries one.
+	//
+	// cloudflare_origin_ca_certificate: zone_id is only for keyless
+	// certificates, isn't read back, and forces replacement, so writing it
+	// would plan a replace of every imported certificate.
+	resourcesWithoutInjectedZoneID = map[string]bool{
+		"cloudflare_origin_ca_certificate": true,
+	}
 )
 
 func init() {
@@ -1563,7 +1574,7 @@ func generateResources() func(cmd *cobra.Command, args []string) {
 						continue
 					}
 
-					if attrName == "zone_id" && zoneID != "" && accountID == "" {
+					if attrName == "zone_id" && zoneID != "" && accountID == "" && !resourcesWithoutInjectedZoneID[resourceType] {
 						writeAttrLine(attrName, zoneID, "", resource)
 						continue
 					}

@@ -472,7 +472,7 @@ func generateResources() func(cmd *cobra.Command, args []string) {
 
 					var customerManagedCertificates []cfv0.CertificatePack
 					for _, r := range jsonPayload {
-						if r.Type != "universal" {
+						if r.Type == orderableCertificatePackType {
 							customerManagedCertificates = append(customerManagedCertificates, r)
 						}
 					}

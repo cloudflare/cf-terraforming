@@ -29,6 +29,31 @@ interactions:
             "validity_days": 365,
             "certificate_authority": "google",
             "cloudflare_branding": false
+          },
+          {
+            "id": "0b8b4c4e-3f1a-4b4e-9a0e-6c7d2a1e5f10",
+            "type": "universal",
+            "hosts": [
+              "example.com",
+              "*.example.com"
+            ],
+            "status": "active",
+            "validation_method": "txt",
+            "validity_days": 90,
+            "certificate_authority": "google",
+            "cloudflare_branding": false
+          },
+          {
+            "id": "7d2f9a61-5c3e-4d8b-8f6a-2e1b0c9d4a73",
+            "type": "total_tls",
+            "hosts": [
+              "www.example.com"
+            ],
+            "status": "active",
+            "validation_method": "txt",
+            "validity_days": 90,
+            "certificate_authority": "google",
+            "cloudflare_branding": false
           }
         ]
       }

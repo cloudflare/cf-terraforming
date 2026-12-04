@@ -83,6 +83,10 @@ var resourceToEndpoint = map[string]map[string]string{
 		"list": "",
 		"get":  "/zones/{zone_id}/acm/total_tls",
 	},
+	"cloudflare_universal_ssl_setting": {
+		"list": "",
+		"get":  "/zones/{zone_id}/ssl/universal/settings",
+	},
 	"cloudflare_argo_smart_routing": {
 		"list": "",
 		"get":  "/zones/{zone_id}/argo/smart_routing",

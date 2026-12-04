@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"sort"
 	"strings"
@@ -1647,7 +1648,7 @@ func findOrInstallTerraform() (string, error) {
 	log.WithFields(logrus.Fields{
 		"terraform-install-path": installPath,
 	}).Info("Using explicit Terraform install path")
-	expectedBinaryPath := filepath.Join(installPath, "terraform")
+	expectedBinaryPath := installedTerraformPath(installPath, runtime.GOOS)
 
 	// Check if the binary already exists in our persistent location.
 	if _, err := os.Stat(expectedBinaryPath); err == nil {
@@ -1704,4 +1705,15 @@ func findOrInstallTerraform() (string, error) {
 
 	log.Debugf("Terraform installed successfully.")
 	return expectedBinaryPath, nil
+}
+
+// installedTerraformPath returns where findOrInstallTerraform keeps the
+// Terraform binary in installPath. Windows can only run it with an .exe
+// extension.
+func installedTerraformPath(installPath, goos string) string {
+	name := "terraform"
+	if goos == "windows" {
+		name += ".exe"
+	}
+	return filepath.Join(installPath, name)
 }

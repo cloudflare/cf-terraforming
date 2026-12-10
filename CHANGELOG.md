@@ -1,3 +1,14 @@
+## 0.32.0 (December 10th, 2026)
+
+- generate: add v5 support for `cloudflare_universal_ssl_setting`. ([#1013](https://github.com/cloudflare/cf-terraforming/pull/1013))
+- generate/import: export only `advanced` certificate packs for `cloudflare_certificate_pack`. Cloudflare-created `universal` and `total_tls` packs failed `terraform validate`; they are now skipped with a log message pointing to `cloudflare_universal_ssl_setting` and `cloudflare_total_tls`. ([#1012](https://github.com/cloudflare/cf-terraforming/pull/1012))
+- generate: stop mapping `cloudflare_registrar_domain`, `cloudflare_workers_for_platforms_script_secret`, `cloudflare_zero_trust_gateway_categories` and `cloudflare_zero_trust_gateway_app_types` under provider v5. The provider has no such resources, so `generate` failed after fetching them; it now warns that the type is unsupported. ([#1021](https://github.com/cloudflare/cf-terraforming/pull/1021), fixes [#1017](https://github.com/cloudflare/cf-terraforming/issues/1017))
+- generate: don't write `zone_id` on `cloudflare_origin_ca_certificate`. Provider v5.29.0 added it as an optional attribute that forces replacement, so exported certificates planned a replace on the first run. ([#1014](https://github.com/cloudflare/cf-terraforming/pull/1014))
+- generate/import: save the downloaded Terraform binary as `terraform.exe` on Windows so it can be executed. ([#1015](https://github.com/cloudflare/cf-terraforming/pull/1015))
+- deps: build with Go 1.27.5 (CVE-2026-97054) and bump `golang.org/x/crypto`, `x/net` and `x/text` to fixed versions. ([#1019](https://github.com/cloudflare/cf-terraforming/pull/1019), [#1018](https://github.com/cloudflare/cf-terraforming/pull/1018))
+- deps: bump direct Go dependencies, including `cloudflare-go` v0.119.0 and `cloudflare-go/v4` v4.6.0. ([#1022](https://github.com/cloudflare/cf-terraforming/pull/1022), [#962](https://github.com/cloudflare/cf-terraforming/pull/962), [#963](https://github.com/cloudflare/cf-terraforming/pull/963), [#975](https://github.com/cloudflare/cf-terraforming/pull/975))
+- docs: update README examples to use provider v5 resource types and attributes. ([#1002](https://github.com/cloudflare/cf-terraforming/pull/1002), fixes [#1001](https://github.com/cloudflare/cf-terraforming/issues/1001))
+
 ## 0.31.0 (November 10th, 2026)
 
 - import: fix `cloudflare_ruleset` address mismatch with `generate` — under provider v5 the managed-ruleset filter was unreachable, causing `import` to emit blocks for read-only Cloudflare-managed rulesets; independently, `import` never sorted rulesets before assigning the `_<n>` suffix while `generate` sorted by phase, so addresses diverged even when the set agreed. ([#1008](https://github.com/cloudflare/cf-terraforming/pull/1008), fixes [#938](https://github.com/cloudflare/cf-terraforming/issues/938), [#970](https://github.com/cloudflare/cf-terraforming/issues/970), [#985](https://github.com/cloudflare/cf-terraforming/issues/985))

@@ -18,12 +18,24 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
+// Certificate pack IDs in testdata/cloudflare/v5/cloudflare_certificate_pack.yaml.
+// Only the advanced pack can be managed by cloudflare_certificate_pack.
+const (
+	certPackAdvancedID  = "3822ff90-ea29-44df-9e55-21300bb9419b"
+	certPackUniversalID = "0b8b4c4e-3f1a-4b4e-9a0e-6c7d2a1e5f10"
+	certPackTotalTLSID  = "7d2f9a61-5c3e-4d8b-8f6a-2e1b0c9d4a73"
+)
+
 func TestResourceImportV5(t *testing.T) {
 	tests := map[string]struct {
 		identiferType    string
 		resourceType     string
 		testdataFilename string
 		cliFlags         string
+		// Optional substrings the output must (or must not) contain, for cases
+		// where the exact set of imported objects matters.
+		wantContains    []string
+		wantNotContains []string
 	}{
 		"cloudflare account":                                       {identiferType: "account", resourceType: "cloudflare_account", testdataFilename: "cloudflare_account"},
 		"cloudflare address map":                                   {identiferType: "account", resourceType: "cloudflare_address_map", testdataFilename: "cloudflare_address_map"},
@@ -34,7 +46,7 @@ func TestResourceImportV5(t *testing.T) {
 		"cloudflare account member":                                {identiferType: "account", resourceType: "cloudflare_account_member", testdataFilename: "cloudflare_account_member"},
 		"cloudflare api shield operation":                          {identiferType: "zone", resourceType: "cloudflare_api_shield_operation", testdataFilename: "cloudflare_api_shield_operation"},
 		"cloudflare bot management":                                {identiferType: "zone", resourceType: "cloudflare_bot_management", testdataFilename: "cloudflare_bot_management"},
-		"cloudflare certificate pack":                              {identiferType: "zone", resourceType: "cloudflare_certificate_pack", testdataFilename: "cloudflare_certificate_pack"},
+		"cloudflare certificate pack":                              {identiferType: "zone", resourceType: "cloudflare_certificate_pack", testdataFilename: "cloudflare_certificate_pack", wantContains: []string{certPackAdvancedID}, wantNotContains: []string{certPackUniversalID, certPackTotalTLSID}},
 		"cloudflare custom hostname fallback origin":               {identiferType: "zone", resourceType: "cloudflare_custom_hostname_fallback_origin", testdataFilename: "cloudflare_custom_hostname_fallback_origin"},
 		"cloudflare custom hostname":                               {identiferType: "zone", resourceType: "cloudflare_custom_hostname", testdataFilename: "cloudflare_custom_hostname"},
 		"cloudflare email routing address":                         {identiferType: "account", resourceType: "cloudflare_email_routing_address", testdataFilename: "cloudflare_email_routing_address"},
@@ -228,6 +240,12 @@ func TestResourceImportV5(t *testing.T) {
 			assert.NotEmpty(t, output, fmt.Sprintf("should have output. But got %s", output))
 			assert.NoError(t, err, fmt.Sprintf("should not have an error. But got %+v", err))
 			assert.True(t, strings.Contains(output, "terraform import"), fmt.Sprintf("should match %s", output))
+			for _, s := range tc.wantContains {
+				assert.Contains(t, output, s)
+			}
+			for _, s := range tc.wantNotContains {
+				assert.NotContains(t, output, s)
+			}
 		})
 	}
 }

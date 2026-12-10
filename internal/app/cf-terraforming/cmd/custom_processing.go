@@ -30,6 +30,10 @@ import (
 // Both subcommands derive that set and that order independently, which is how
 // they drifted apart. The helpers below are the single definition of both, so
 // the two paths cannot disagree again without someone deleting a call site.
+//
+// Filters that run inside getAPIResponse (via processCustomCasesV5) are shared
+// by both subcommands under provider v5 as well, for example
+// keepOrderableCertificatePacks.
 
 // stringAttr reads a string attribute from an unmarshalled API object,
 // returning "" when the row is not an object or the key is absent or not a
@@ -124,12 +128,23 @@ const orderableCertificatePackType = "advanced"
 // keepOrderableCertificatePacks removes certificate packs the provider cannot
 // manage, keeping only the orderable type. Both `generate` and `import` reach
 // this through getAPIResponse under provider v5, so they enumerate the same set.
+//
+// Each skipped pack is logged so that users can tell why a pack they can see in
+// the dashboard is missing from the output.
 func keepOrderableCertificatePacks(response *[]interface{}) {
 	filtered := make([]interface{}, 0, len(*response))
 	for _, r := range *response {
-		if stringAttr(r, "type") == orderableCertificatePackType {
+		packType := stringAttr(r, "type")
+		if packType == orderableCertificatePackType {
 			filtered = append(filtered, r)
+			continue
 		}
+		log.WithFields(logrus.Fields{
+			"resource": "cloudflare_certificate_pack",
+			"id":       stringAttr(r, "id"),
+			"type":     packType,
+		}).Info(`skipping certificate pack: only "advanced" packs can be managed as cloudflare_certificate_pack; ` +
+			`manage Universal SSL and Total TLS with cloudflare_universal_ssl_setting and cloudflare_total_tls`)
 	}
 	*response = filtered
 }

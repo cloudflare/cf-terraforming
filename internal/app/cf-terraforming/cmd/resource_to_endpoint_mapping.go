@@ -411,10 +411,6 @@ var resourceToEndpoint = map[string]map[string]string{
 		"list": "/accounts/{account_id}/pages/projects/{project_name}/domains",
 		"get":  "/accounts/{account_id}/pages/projects/{project_name}/domains/{domain_name}",
 	},
-	"cloudflare_registrar_domain": {
-		"list": "/accounts/{account_id}/registrar/domains",
-		"get":  "/accounts/{account_id}/registrar/domains/{domain_name}",
-	},
 	"cloudflare_list": {
 		"list": "/accounts/{account_id}/rules/lists",
 		"get":  "/accounts/{account_id}/rules/lists/{list_id}",
@@ -502,10 +498,6 @@ var resourceToEndpoint = map[string]map[string]string{
 	"cloudflare_workers_for_platforms_dispatch_namespace": {
 		"list": "/accounts/{account_id}/workers/dispatch/namespaces",
 		"get":  "/accounts/{account_id}/workers/dispatch/namespaces/{dispatch_namespace}",
-	},
-	"cloudflare_workers_for_platforms_script_secret": {
-		"list": "/accounts/{account_id}/workers/dispatch/namespaces/{dispatch_namespace}/scripts/{script_name}/secrets",
-		"get":  "/accounts/{account_id}/workers/dispatch/namespaces/{dispatch_namespace}/scripts/{script_name}/secrets/{secret_name}",
 	},
 	"cloudflare_zero_trust_dex_test": {
 		"list": "/accounts/{account_id}/devices/dex_tests",
@@ -618,14 +610,6 @@ var resourceToEndpoint = map[string]map[string]string{
 	"cloudflare_zero_trust_dlp_entry": {
 		"list": "/accounts/{account_id}/dlp/entries",
 		"get":  "/accounts/{account_id}/dlp/entries/{entry_id}",
-	},
-	"cloudflare_zero_trust_gateway_categories": {
-		"list": "/accounts/{account_id}/gateway/categories",
-		"get":  "/accounts/{account_id}/gateway/categories",
-	},
-	"cloudflare_zero_trust_gateway_app_types": {
-		"list": "/accounts/{account_id}/gateway/app_types",
-		"get":  "/accounts/{account_id}/gateway/app_types",
 	},
 	"cloudflare_zero_trust_gateway_settings": {
 		"list": "",

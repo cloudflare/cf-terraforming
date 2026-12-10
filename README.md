@@ -314,7 +314,6 @@ Any resources not listed may have known issues. The HCL config may still be gene
 | cloudflare_rate_limit                                              | zone            |                                                                                                                        |
 | cloudflare_regional_hostname                                       | zone            |                                                                                                                        |
 | cloudflare_regional_tiered_cache                                   | zone            |                                                                                                                        |
-| cloudflare_registrar_domain                                        | account         |                                                                                                                        |
 | cloudflare_ruleset                                                 | account or zone |                                                                                                                        |
 | cloudflare_snippet_rules                                           | zone            |                                                                                                                        |
 | cloudflare_snippets                                                | zone            |                                                                                                                        |

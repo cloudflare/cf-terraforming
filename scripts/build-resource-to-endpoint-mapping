@@ -21,7 +21,11 @@ def skipped_resource?(terraform_name)
     "cloud_connector_rules",
 
     # terraform can't get the content (may be bundled, etc)
-    "workers_script"
+    "workers_script",
+
+    # list data sources only, the provider has no resource for them
+    "zero_trust_gateway_categories",
+    "zero_trust_gateway_app_types"
   ].include?(terraform_name)
 end
 

@@ -327,6 +327,7 @@ Any resources not listed may have known issues. The HCL config may still be gene
 | cloudflare_tiered_cache                                            | zone            |                                                                                                                        |
 | cloudflare_total_tls                                               | zone            |                                                                                                                        |
 | cloudflare_turnstile_widget                                        | account         |                                                                                                                        |
+| cloudflare_universal_ssl_setting                                   | zone            |                                                                                                                        |
 | cloudflare_url_normalization_settings                              | zone            |                                                                                                                        |
 | cloudflare_user                                                    | account         |                                                                                                                        |
 | cloudflare_waiting_room                                            | account or zone |                                                                                                                        |
@@ -451,6 +452,7 @@ Any resources not listed may have known issues or may not yet support import.
 | cloudflare_tiered_cache                                 | zone            |                                                                    |
 | cloudflare_total_tls                                    | zone            |                                                                    |
 | cloudflare_turnstile_widget                             | account         |                                                                    |
+| cloudflare_universal_ssl_setting                        | zone            |                                                                    |
 | cloudflare_url_normalization_settings                   | zone            |                                                                    |
 | cloudflare_waiting_room                                 | zone            |                                                                    |
 | cloudflare_waiting_room_event                           | zone            | cloudflare_waiting_room_event=e7f9e4c190ea8d6c66cab32ac110f39a     |

@@ -76,7 +76,7 @@ func TestResourceImportV5(t *testing.T) {
 		"cloudflare dns zone transfers peer":                       {identiferType: "account", resourceType: "cloudflare_dns_zone_transfers_peer", testdataFilename: "cloudflare_dns_zone_transfers_peer"},
 		"cloudflare dns zone transfers tsig":                       {identiferType: "account", resourceType: "cloudflare_dns_zone_transfers_tsig", testdataFilename: "cloudflare_dns_zone_transfers_tsig"},
 		"cloudflare list":                                          {identiferType: "account", resourceType: "cloudflare_list", testdataFilename: "cloudflare_list"},
-		"cloudflare list item":                                     {identiferType: "account", resourceType: "cloudflare_list_item", testdataFilename: "cloudflare_list_item", cliFlags: "cloudflare_list_item=2a4b8b2017aa4b3cb9e1151b52c81d22"},
+		"cloudflare list item":                                     {identiferType: "account", resourceType: "cloudflare_list_item", testdataFilename: "cloudflare_list_item", cliFlags: "cloudflare_list_item=2a4b8b2017aa4b3cb9e1151b52c81d22", wantContains: []string{" f037e56e89293a057740de681ac9abbe/2a4b8b2017aa4b3cb9e1151b52c81d22/6cafa626bdb6453fac7a9be3aacf73ca\n", " f037e56e89293a057740de681ac9abbe/2a4b8b2017aa4b3cb9e1151b52c81d22/7d1e3b0a5c2f4e8d9a6b1c0f2e3d4a5b\n"}, wantNotContains: []string{"{account_identifier}", "{list_id}", "{item_id}"}},
 		"cloudflare logpush job":                                   {identiferType: "account", resourceType: "cloudflare_logpush_job", testdataFilename: "cloudflare_logpush_job"},
 		"cloudflare notification policy":                           {identiferType: "account", resourceType: "cloudflare_notification_policy", testdataFilename: "cloudflare_notification_policy"},
 		"cloudflare notification policy webhooks":                  {identiferType: "account", resourceType: "cloudflare_notification_policy_webhooks", testdataFilename: "cloudflare_notification_policy_webhooks"},
@@ -249,4 +249,30 @@ func TestResourceImportV5(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestBuildNestedImportAddress(t *testing.T) {
+	origProvider, origAccount := providerVersionString, accountID
+	t.Cleanup(func() { providerVersionString, accountID = origProvider, origAccount })
+
+	providerVersionString = "5.0.0"
+	accountID = "f037e56e89293a057740de681ac9abbe"
+
+	got, ok := buildNestedImportAddress("cloudflare_list_item", "6cafa626bdb6453fac7a9be3aacf73ca", map[string]interface{}{
+		"list_id": "2a4b8b2017aa4b3cb9e1151b52c81d22",
+	})
+	assert.True(t, ok)
+	assert.Equal(t, "f037e56e89293a057740de681ac9abbe/2a4b8b2017aa4b3cb9e1151b52c81d22/6cafa626bdb6453fac7a9be3aacf73ca", got)
+
+	_, ok = buildNestedImportAddress("cloudflare_list_item", "6cafa626bdb6453fac7a9be3aacf73ca", map[string]interface{}{})
+	assert.False(t, ok, "missing list_id falls back to buildRawImportAddress")
+
+	_, ok = buildNestedImportAddress("cloudflare_list", "2a4b8b2017aa4b3cb9e1151b52c81d22", map[string]interface{}{})
+	assert.False(t, ok, "resources not handled here fall back to buildRawImportAddress")
+
+	providerVersionString = "4.52.0"
+	_, ok = buildNestedImportAddress("cloudflare_list_item", "6cafa626bdb6453fac7a9be3aacf73ca", map[string]interface{}{
+		"list_id": "2a4b8b2017aa4b3cb9e1151b52c81d22",
+	})
+	assert.False(t, ok, "v4 uses resourceImportStringFormats")
 }

@@ -20,3 +20,4 @@ jobs:
         stale-pr-message: "This pull request hasn't been updated in a while, and is being marked as stale. Thanks!"
         stale-issue-label: 'no-issue-activity'
         stale-pr-label: 'no-pr-activity'
+        exempt-pr-labels: 'dependencies'

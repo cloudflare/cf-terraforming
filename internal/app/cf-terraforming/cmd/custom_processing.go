@@ -4,12 +4,12 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"net/http"
 	"net/url"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 
 	cfv0 "github.com/cloudflare/cloudflare-go"
@@ -631,6 +631,7 @@ func getAPIResponse(result *http.Response, pathParams []string, endpoints ...str
 	for i, baseEndpoint := range endpoints {
 		page := 1
 		totalPages := 1
+		cursor := ""
 		param := ""
 		if len(pathParams) > 0 {
 			param = pathParams[i]
@@ -638,15 +639,14 @@ func getAPIResponse(result *http.Response, pathParams []string, endpoints ...str
 
 		for {
 			var endpoint string
-			// no page param for first request
-			if page == 1 {
+			switch {
+			case cursor != "":
+				endpoint = appendQueryParam(baseEndpoint, "cursor", cursor)
+			case page > 1:
+				endpoint = appendQueryParam(baseEndpoint, "page", strconv.Itoa(page))
+			default:
+				// no pagination param for the first request
 				endpoint = baseEndpoint
-			} else {
-				sep := "?"
-				if strings.Contains(baseEndpoint, "?") {
-					sep = "&"
-				}
-				endpoint = fmt.Sprintf("%s%spage=%d", baseEndpoint, sep, page)
 			}
 
 			err := api.Get(context.Background(), endpoint, nil, &result)
@@ -685,6 +685,19 @@ func getAPIResponse(result *http.Response, pathParams []string, endpoints ...str
 			processCustomCasesV5(&jsonStructData, resourceType, param)
 			allResults = append(allResults, jsonStructData...)
 
+			// Cursor-paginated endpoints (for example, list items) return
+			// `result_info.cursors.after` instead of `result_info.total_pages`.
+			// Follow the cursor until the API stops returning one. The
+			// comparison against the current cursor guards against a server
+			// that echoes the same cursor back.
+			if after := gjson.Get(string(body), "result_info.cursors.after").String(); after != "" && after != cursor {
+				cursor = after
+				continue
+			}
+			if cursor != "" {
+				break
+			}
+
 			if page == 1 {
 				totalPagesVal := gjson.Get(string(body), "result_info.total_pages")
 				if totalPagesVal.Exists() {
@@ -699,6 +712,16 @@ func getAPIResponse(result *http.Response, pathParams []string, endpoints ...str
 		}
 	}
 	return allResults, nil
+}
+
+// appendQueryParam adds a query parameter to an endpoint that may already
+// contain a query string.
+func appendQueryParam(endpoint, key, value string) string {
+	sep := "?"
+	if strings.Contains(endpoint, "?") {
+		sep = "&"
+	}
+	return endpoint + sep + key + "=" + url.QueryEscape(value)
 }
 
 func isSupportedPathParam(resources []string, rType string) bool {

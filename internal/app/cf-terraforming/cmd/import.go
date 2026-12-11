@@ -752,14 +752,17 @@ func runImport() func(cmd *cobra.Command, args []string) {
 					id = data.(map[string]interface{})["id"].(string)
 				}
 			}
+			idvalue, ok := buildNestedImportAddress(resourceType, id, data.(map[string]interface{}))
+			if !ok {
+				idvalue = buildRawImportAddress(resourceType, id, resourceToEndpoint[resourceType]["get"])
+			}
 			if useModernImportBlock {
-				idvalue := buildRawImportAddress(resourceType, id, resourceToEndpoint[resourceType]["get"])
 				imp := importBody.AppendNewBlock("import", []string{}).Body()
 				imp.SetAttributeRaw("to", hclwrite.TokensForIdentifier(fmt.Sprintf("%s.%s", resourceType, fmt.Sprintf("%s_%s_%d", terraformResourceNamePrefix, id, i))))
 				imp.SetAttributeValue("id", cty.StringVal(idvalue))
 				importFile.Body().AppendNewline()
 			} else {
-				_, _ = fmt.Fprint(cmd.OutOrStdout(), buildTerraformImportCommand(i, resourceType, id, resourceToEndpoint[resourceType]["get"]))
+				_, _ = fmt.Fprint(cmd.OutOrStdout(), buildTerraformImportCommand(i, resourceType, id, idvalue))
 			}
 		}
 
@@ -772,14 +775,34 @@ func runImport() func(cmd *cobra.Command, args []string) {
 	}
 }
 
-// buildTerraformImportCommand takes the resourceType and resourceID in order to
-// look up the resource type import string and then return a suitable composite
-// value that is compatible with `terraform import`.
-//
-// Note: `endpoint` is only used on > v4. Otherwise, it is ignored.
-func buildTerraformImportCommand(i int, resourceType, resourceID, endpoint string) string {
-	resourceImportAddress := buildRawImportAddress(resourceType, resourceID, endpoint)
+// buildTerraformImportCommand returns a `terraform import` command for the
+// resource, using an import address built by buildNestedImportAddress or
+// buildRawImportAddress.
+func buildTerraformImportCommand(i int, resourceType, resourceID, resourceImportAddress string) string {
 	return fmt.Sprintf("%s %s.%s %s\n", terraformImportCmdPrefix, resourceType, fmt.Sprintf("%s_%s_%d", terraformResourceNamePrefix, resourceID, i), resourceImportAddress)
+}
+
+// buildNestedImportAddress returns the import address for v5 resources whose
+// import ID contains a parent ID that buildRawImportAddress cannot derive from
+// the endpoint alone. The parent ID is read from the processed API response.
+// It returns false when the resource is not handled here, or when the parent ID
+// is missing, so the caller can fall back to buildRawImportAddress.
+func buildNestedImportAddress(resourceType, resourceID string, data map[string]interface{}) (string, bool) {
+	if !strings.HasPrefix(providerVersionString, "5") {
+		return "", false
+	}
+
+	switch resourceType {
+	case "cloudflare_list_item":
+		// Provider import format: <account_id>/<list_id>/<item_id>
+		listID, _ := data["list_id"].(string)
+		if listID == "" || accountID == "" {
+			return "", false
+		}
+		return fmt.Sprintf("%s/%s/%s", accountID, listID, resourceID), true
+	}
+
+	return "", false
 }
 
 // buildRawImportAddress takes the resourceType and resourceID in order to look up

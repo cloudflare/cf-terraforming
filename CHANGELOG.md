@@ -1,3 +1,9 @@
+## 0.33.0 (December 11th, 2026)
+
+- generate: set `list_id` on `cloudflare_list_item` to the parent list ID passed with `--resource-id`. It was set to each item's own ID, so the generated configuration referenced a list that does not exist. `list_id` forces replacement in provider v5, so regenerate any `cloudflare_list_item` configuration produced by an earlier version. ([#1004](https://github.com/cloudflare/cf-terraforming/pull/1004), fixes [#1000](https://github.com/cloudflare/cf-terraforming/issues/1000))
+- generate/import: fetch every item in a list for `cloudflare_list_item`. The list items endpoint uses cursor pagination, which was not followed, so only the first 25 items were exported. ([#1024](https://github.com/cloudflare/cf-terraforming/pull/1024), fixes [#926](https://github.com/cloudflare/cf-terraforming/issues/926))
+- import: emit `cloudflare_list_item` import IDs as `<account_id>/<list_id>/<item_id>`, the format the provider expects. The previous IDs contained unresolved placeholders such as `{account_identifier}` and could not be imported. ([#1024](https://github.com/cloudflare/cf-terraforming/pull/1024))
+
 ## 0.32.0 (December 10th, 2026)
 
 - generate: add v5 support for `cloudflare_universal_ssl_setting`. ([#1013](https://github.com/cloudflare/cf-terraforming/pull/1013))

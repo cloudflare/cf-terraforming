@@ -11,14 +11,14 @@ import (
 func postProcess(f *hclwrite.File, resourceType string) {
 	switch resourceType {
 	case "cloudflare_stream_live_input", "cloudflare_stream":
-		addJSONEncode(f, "meta")
+		addJSONEncode(f, resourceType, "meta")
 	case "cloudflare_observatory_scheduled_test":
-		addURLEncode(f, "url")
+		addURLEncode(f, resourceType, "url")
 	}
 }
 
 // addJSONEncode wraps a hcl block with the jsonencode function.
-func addJSONEncode(f *hclwrite.File, attributeName string) {
+func addJSONEncode(f *hclwrite.File, resourceType, attributeName string) {
 	for _, block := range f.Body().Blocks() {
 		if block.Type() != "resource" {
 			continue
@@ -59,7 +59,7 @@ func addJSONEncode(f *hclwrite.File, attributeName string) {
 }
 
 // addURLEncode wraps a hcl block with the urlencode function.
-func addURLEncode(f *hclwrite.File, attributeName string) {
+func addURLEncode(f *hclwrite.File, resourceType, attributeName string) {
 	for _, block := range f.Body().Blocks() {
 		if block.Type() != "resource" {
 			continue

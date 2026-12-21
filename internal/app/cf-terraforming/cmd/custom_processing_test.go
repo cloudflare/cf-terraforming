@@ -10,6 +10,17 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func TestLogpushFrequencyV5(t *testing.T) {
+	defaultJob := map[string]interface{}{"frequency": "high", "name": "default"}
+	customJob := map[string]interface{}{"frequency": "low"}
+	omitted := map[string]interface{}{}
+	response := []interface{}{defaultJob, customJob, omitted}
+	processCustomCasesV5(&response, "cloudflare_logpush_job", "")
+	assert.Equal(t, map[string]interface{}{"name": "default"}, defaultJob)
+	assert.Equal(t, "low", customJob["frequency"])
+	assert.NotContains(t, omitted, "frequency")
+}
+
 func TestDropUnmanageableResources(t *testing.T) {
 	custom := map[string]interface{}{"id": "a", "kind": "zone", "phase": "http_request_firewall_custom"}
 	root := map[string]interface{}{"id": "b", "kind": "root", "phase": "http_request_firewall_managed"}

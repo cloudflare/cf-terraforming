@@ -18,6 +18,9 @@
 # ignore for testing locally
 main.tf
 
+# ignore .env files
+.env
+
 # build artifacts
 /cf-terraforming
 /terraform

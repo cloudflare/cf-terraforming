@@ -62,21 +62,38 @@ Both can be retrieved on the [user profile page](https://dash.cloudflare.com/pro
 > We recommend that you store your Cloudflare credentials (API key, email, token) as environment
 > variables as demonstrated below.
 
+Copy the example environment file:
 ```bash
-# if using API Token
-export CLOUDFLARE_API_TOKEN='Hzsq3Vub-7Y-hSTlAaLH3Jq_YfTUOCcgf22_Fs-j'
+cp .env.example .env
+```
 
-# if using API Key
-export CLOUDFLARE_EMAIL='user@example.com'
-export CLOUDFLARE_API_KEY='1150bed3f45247b99f7db9696fffa17cbx9'
+Edit .env and provide your Cloudflare credentials and Zone ID:
+```bash
+# Cloudflare API Token (recommended)
+export CLOUDFLARE_API_TOKEN="your-api-token"
 
-# specify zone ID
-export CLOUDFLARE_ZONE_ID='81b06ss3228f488fh84e5e993c2dc17'
+# Note: if CLOUDFLARE_API_TOKEN above is set to a non-empty value, it is used
+# instead and these variables are ignored. Fill in either the token OR the
+# email/key pair below, not both.
 
-# now call cf-terraforming, e.g.
+# Alternatively, use API Key authentication.
+# export CLOUDFLARE_EMAIL="user@example.com"
+# export CLOUDFLARE_API_KEY="your-api-key"
+
+# Cloudflare Zone ID
+export CLOUDFLARE_ZONE_ID="your-zone-id"
+```
+
+Load the environment variables:
+```bash
+source .env
+```
+
+Run cf-terraforming:
+```bash
 cf-terraforming generate \
   --resource-type "cloudflare_dns_record" \
-  --zone $CLOUDFLARE_ZONE_ID
+  --zone "$CLOUDFLARE_ZONE_ID"
 ```
 
 > [!NOTE]

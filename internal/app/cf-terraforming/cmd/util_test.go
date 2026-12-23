@@ -1,14 +1,18 @@
 package cmd
 
 import (
+	"context"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"sort"
+	"strings"
 	"testing"
 
 	"github.com/hashicorp/hcl/v2"
 	"github.com/hashicorp/hcl/v2/hclparse"
 	"github.com/hashicorp/hcl/v2/hclwrite"
+	"github.com/spf13/viper"
 	"github.com/stretchr/testify/assert"
 	"github.com/zclconf/go-cty/cty"
 )
@@ -391,4 +395,43 @@ func ctyValuesEquivalent(a, b cty.Value) bool {
 	}
 
 	return a.RawEquals(b)
+}
+
+type roundTripFunc func(*http.Request) (*http.Response, error)
+
+func (f roundTripFunc) RoundTrip(req *http.Request) (*http.Response, error) {
+	return f(req)
+}
+
+func TestSharedPreRunHostname(t *testing.T) {
+	oldAPI, oldAPIV0, oldTransport := api, apiV0, http.DefaultTransport
+	oldHostname, oldToken := viper.Get("hostname"), viper.Get("token")
+	defer func() {
+		api, apiV0, http.DefaultTransport = oldAPI, oldAPIV0, oldTransport
+		viper.Set("hostname", oldHostname)
+		viper.Set("token", oldToken)
+		hostname, apiToken = "", ""
+	}()
+
+	var got []string
+	http.DefaultTransport = roundTripFunc(func(req *http.Request) (*http.Response, error) {
+		got = append(got, req.URL.String())
+		return &http.Response{
+			StatusCode: http.StatusOK,
+			Header:     http.Header{"Content-Type": []string{"application/json"}},
+			Body:       io.NopCloser(strings.NewReader(`{"success":true,"result":[]}`)),
+			Request:    req,
+		}, nil
+	})
+
+	// sharedPreRun does not build API clients when CI is "true".
+	t.Setenv("CI", "false")
+	viper.Set("hostname", "api.example.com")
+	viper.Set("token", "test-token")
+	sharedPreRun(nil, nil)
+
+	var res *http.Response
+	err := api.Get(context.Background(), "/zones/abc/dns_records", nil, &res)
+	assert.NoError(t, err)
+	assert.Equal(t, []string{"https://api.example.com/client/v4/zones/abc/dns_records"}, got)
 }

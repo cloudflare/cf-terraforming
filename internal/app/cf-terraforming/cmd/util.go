@@ -119,9 +119,11 @@ func sharedPreRun(cmd *cobra.Command, args []string) {
 	}
 
 	var options []cfv0.Option
+	var requestOptions []option.RequestOption
 
 	if hostname != "" {
 		options = append(options, cfv0.BaseURL("https://"+hostname+"/client/v4"))
+		requestOptions = append(requestOptions, option.WithBaseURL("https://"+hostname+"/client/v4"))
 	}
 
 	if verbose {
@@ -134,6 +136,7 @@ func sharedPreRun(cmd *cobra.Command, args []string) {
 		Transport: &userAgentTransport{rt: http.DefaultTransport},
 	}
 	options = append(options, cfv0.HTTPClient(httpClient))
+	requestOptions = append(requestOptions, option.WithHTTPClient(httpClient))
 
 	// Don't initialise a client in CI as this messes with VCR and the ability to
 	// mock out the HTTP interactions.
@@ -142,10 +145,10 @@ func sharedPreRun(cmd *cobra.Command, args []string) {
 
 		if useToken {
 			apiV0, err = cfv0.NewWithAPIToken(apiToken, options...)
-			api = cloudflare.NewClient(option.WithAPIToken(apiToken), option.WithHTTPClient(httpClient))
+			api = cloudflare.NewClient(append(requestOptions, option.WithAPIToken(apiToken))...)
 		} else {
 			apiV0, err = cfv0.New(apiKey, apiEmail, options...)
-			api = cloudflare.NewClient(option.WithAPIKey(apiKey), option.WithAPIEmail(apiEmail), option.WithHTTPClient(httpClient))
+			api = cloudflare.NewClient(append(requestOptions, option.WithAPIKey(apiKey), option.WithAPIEmail(apiEmail))...)
 		}
 
 		if err != nil {

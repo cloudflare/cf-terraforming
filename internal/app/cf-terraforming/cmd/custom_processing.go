@@ -152,6 +152,14 @@ func keepOrderableCertificatePacks(response *[]interface{}) {
 func processCustomCasesV5(response *[]interface{}, resourceType string, pathParam string) {
 	resourceCount := len(*response)
 	switch resourceType {
+	case "cloudflare_logpush_job":
+		// v5 defaults to high and warns when frequency is configured. Keep
+		// low because omitting it would change an existing job on apply.
+		for _, raw := range *response {
+			if job, ok := raw.(map[string]interface{}); ok && job["frequency"] == "high" {
+				delete(job, "frequency")
+			}
+		}
 	case "cloudflare_managed_transforms":
 		// remap email and role_ids into the right structure and remove policies
 		for i := 0; i < resourceCount; i++ {

@@ -72,7 +72,11 @@ Edit .env and provide your Cloudflare credentials and Zone ID:
 # Cloudflare API Token (recommended)
 export CLOUDFLARE_API_TOKEN="your-api-token"
 
-# Alternatively, use API Key authentication
+# Note: if CLOUDFLARE_API_TOKEN above is set to a non-empty value, it is used
+# instead and these variables are ignored. Fill in either the token OR the
+# email/key pair below, not both.
+
+# Alternatively, use API Key authentication.
 # export CLOUDFLARE_EMAIL="user@example.com"
 # export CLOUDFLARE_API_KEY="your-api-key"
 

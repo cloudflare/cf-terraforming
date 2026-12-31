@@ -633,8 +633,9 @@ func unMarshallJSONStructData(modifiedJSONString string) ([]interface{}, error) 
 	return []interface{}{data}, nil
 }
 
-func getAPIResponse(result *http.Response, pathParams []string, endpoints ...string) ([]interface{}, error) {
+func getAPIResponse(resourceType string, pathParams []string, endpoints ...string) ([]interface{}, error) {
 	var allResults []interface{}
+	var result *http.Response
 
 	for i, baseEndpoint := range endpoints {
 		page := 1

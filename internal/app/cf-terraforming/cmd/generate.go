@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"net/http"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -157,8 +156,6 @@ func generateResources() func(cmd *cobra.Command, args []string) {
 					continue
 				}
 
-				var result *http.Response
-
 				// by default, we want to use the `list` operation however, there are times
 				// when resources exist only as `get` operations but contain multiple
 				// resources.
@@ -184,14 +181,14 @@ func generateResources() func(cmd *cobra.Command, args []string) {
 				pathParams, ok := resourceIDsMap[resourceType]
 				if ok && len(pathParams) > 0 {
 					endpoints := replacePathParams(pathParams, endpoint, resourceType)
-					jsonStructData, err = getAPIResponse(result, pathParams, endpoints...)
+					jsonStructData, err = getAPIResponse(resourceType, pathParams, endpoints...)
 					if err != nil {
 						log.Infof("error getting API response for resource %s: %s", resourceType, err)
 						continue
 					}
 					resourceCount = len(jsonStructData)
 				} else {
-					jsonStructData, err = getAPIResponse(result, pathParams, endpoint)
+					jsonStructData, err = getAPIResponse(resourceType, pathParams, endpoint)
 					if err != nil {
 						log.Infof("error getting API response for resource %s: %s", resourceType, err)
 						continue

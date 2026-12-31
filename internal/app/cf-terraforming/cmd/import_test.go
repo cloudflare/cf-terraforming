@@ -77,6 +77,7 @@ func TestResourceImportV5(t *testing.T) {
 		"cloudflare dns zone transfers tsig":                       {identiferType: "account", resourceType: "cloudflare_dns_zone_transfers_tsig", testdataFilename: "cloudflare_dns_zone_transfers_tsig"},
 		"cloudflare list":                                          {identiferType: "account", resourceType: "cloudflare_list", testdataFilename: "cloudflare_list"},
 		"cloudflare list item":                                     {identiferType: "account", resourceType: "cloudflare_list_item", testdataFilename: "cloudflare_list_item", cliFlags: "cloudflare_list_item=2a4b8b2017aa4b3cb9e1151b52c81d22", wantContains: []string{" f037e56e89293a057740de681ac9abbe/2a4b8b2017aa4b3cb9e1151b52c81d22/6cafa626bdb6453fac7a9be3aacf73ca\n", " f037e56e89293a057740de681ac9abbe/2a4b8b2017aa4b3cb9e1151b52c81d22/7d1e3b0a5c2f4e8d9a6b1c0f2e3d4a5b\n"}, wantNotContains: []string{"{account_identifier}", "{list_id}", "{item_id}"}},
+		"cloudflare multiple resource types":                       {identiferType: "account", resourceType: "cloudflare_list_item,cloudflare_queue", testdataFilename: "multiple_resource_types_import", cliFlags: "cloudflare_list_item=2a4b8b2017aa4b3cb9e1151b52c81d22", wantContains: []string{"terraform import cloudflare_list_item.terraform_managed_resource_6cafa626bdb6453fac7a9be3aacf73ca_0 ", "terraform import cloudflare_queue.terraform_managed_resource_f037e56e89293a057740de681ac9abbe_0 "}, wantNotContains: []string{"cloudflare_list_item,"}},
 		"cloudflare logpush job":                                   {identiferType: "account", resourceType: "cloudflare_logpush_job", testdataFilename: "cloudflare_logpush_job"},
 		"cloudflare notification policy":                           {identiferType: "account", resourceType: "cloudflare_notification_policy", testdataFilename: "cloudflare_notification_policy"},
 		"cloudflare notification policy webhooks":                  {identiferType: "account", resourceType: "cloudflare_notification_policy_webhooks", testdataFilename: "cloudflare_notification_policy_webhooks"},
@@ -200,6 +201,8 @@ func TestResourceImportV5(t *testing.T) {
 			})
 
 			output := ""
+			// pflag appends to --resource-id across Execute calls.
+			resourceIDFlags = nil
 			api = cloudflare.NewClient(option.WithHTTPClient(
 				&http.Client{
 					Transport: r,
@@ -249,6 +252,16 @@ func TestResourceImportV5(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestGetResourceMappingsIsRepeatable(t *testing.T) {
+	origFlags := resourceIDFlags
+	t.Cleanup(func() { resourceIDFlags = origFlags })
+	resourceIDFlags = []string{"cloudflare_list_item=abc", "def"}
+
+	want := []string{"abc", "def"}
+	assert.Equal(t, want, getResourceMappings()["cloudflare_list_item"])
+	assert.Equal(t, want, getResourceMappings()["cloudflare_list_item"])
 }
 
 func TestBuildNestedImportAddress(t *testing.T) {

@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"maps"
 	"strings"
 
 	cfv0 "github.com/cloudflare/cloudflare-go"
@@ -192,6 +193,8 @@ func initConfig() {
 }
 
 func getResourceMappings() map[string][]string {
+	// Callers ask once per resource type, so append to a copy of settingsMap.
+	mappings := maps.Clone(settingsMap)
 	var rType string
 	for _, flag := range resourceIDFlags {
 		if strings.Contains(flag, "=") {
@@ -201,10 +204,10 @@ func getResourceMappings() map[string][]string {
 			if !ok {
 				log.Fatalf("unsupported resource type: %s", rType)
 			}
-			settingsMap[rType] = append(settingsMap[rType], strings.TrimSpace(flagParts[1]))
+			mappings[rType] = append(mappings[rType], strings.TrimSpace(flagParts[1]))
 		} else {
-			settingsMap[rType] = append(settingsMap[rType], strings.TrimSpace(flag))
+			mappings[rType] = append(mappings[rType], strings.TrimSpace(flag))
 		}
 	}
-	return settingsMap
+	return mappings
 }

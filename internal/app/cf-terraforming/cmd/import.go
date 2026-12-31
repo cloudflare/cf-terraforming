@@ -5,7 +5,6 @@ import (
 	"crypto/md5"
 	"encoding/json"
 	"fmt"
-	"net/http"
 	"regexp"
 	"strings"
 	"time"
@@ -198,8 +197,6 @@ func runImport() func(cmd *cobra.Command, args []string) {
 						log.Fatalf("No resource IDs defined in Terraform for resource %s", resourceType)
 					}
 				}
-				var result *http.Response
-
 				// by default, we want to use the `list` operation however, there are times
 				// when resources exist only as `get` operations but contain multiple
 				// resources.
@@ -230,13 +227,13 @@ func runImport() func(cmd *cobra.Command, args []string) {
 
 				if len(pathParams) > 0 {
 					endpointsWithResourceIDs = replacePathParams(pathParams, endpoint, resourceType)
-					jsonStructData, err = getAPIResponse(result, pathParams, endpointsWithResourceIDs...)
+					jsonStructData, err = getAPIResponse(resourceType, pathParams, endpointsWithResourceIDs...)
 					if err != nil {
 						log.Infof("error getting API response for resource %s: %s", resourceType, err)
 						continue
 					}
 				} else {
-					jsonStructData, err = getAPIResponse(result, pathParams, endpoint)
+					jsonStructData, err = getAPIResponse(resourceType, pathParams, endpoint)
 					if err != nil {
 						log.Infof("error getting API response for resource %s: %s", resourceType, err)
 						continue

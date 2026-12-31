@@ -356,6 +356,7 @@ func TestResourceGenerationV5(t *testing.T) {
 		"cloudflare page shield policy":                      {identiferType: "zone", resourceType: "cloudflare_page_shield_policy", testdataFilename: "cloudflare_page_shield_policy"},
 		"cloudflare rate limit":                              {identiferType: "zone", resourceType: "cloudflare_rate_limit", testdataFilename: "cloudflare_rate_limit"},
 		"cloudflare r2 bucket":                               {identiferType: "account", resourceType: "cloudflare_r2_bucket", testdataFilename: "cloudflare_r2_bucket"},
+		"multiple resource types":                            {identiferType: "account", resourceType: "cloudflare_account_member,cloudflare_r2_bucket", testdataFilename: "multiple_resource_types"},
 		"cloudflare r2 managed domain":                       {identiferType: "account", resourceType: "cloudflare_r2_managed_domain", testdataFilename: "cloudflare_r2_managed_domain", cliFlags: "cloudflare_r2_managed_domain=jb-test-bucket,bnfywlzwpt"},
 		"cloudflare r2 custom domain":                        {identiferType: "account", resourceType: "cloudflare_r2_custom_domain", testdataFilename: "cloudflare_r2_custom_domain", cliFlags: "cloudflare_r2_custom_domain=jb-test-bucket,bnfywlzwpt"},
 		"cloudflare page rule":                               {identiferType: "zone", resourceType: "cloudflare_page_rule", testdataFilename: "cloudflare_page_rule"},

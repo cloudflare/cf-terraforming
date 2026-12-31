@@ -182,18 +182,15 @@ func runImport() func(cmd *cobra.Command, args []string) {
 			"registry": registryPath,
 		}).Debug("detected provider")
 
-		resourceIDsMap := make(map[string][]string)
-		var (
-			jsonStructData                       []interface{}
-			pathParams, endpointsWithResourceIDs []string
-		)
-
 		if strings.HasPrefix(providerVersionString, "5") {
 			resources := strings.Split(resourceType, ",")
 			for _, resourceType := range resources {
+				var (
+					jsonStructData []interface{}
+					pathParams     []string
+				)
 				if isSupportedPathParam(resources, resourceType) {
-					resourceIDsMap = getResourceMappings()
-					pathParams, ok = resourceIDsMap[resourceType]
+					pathParams, ok = getResourceMappings()[resourceType]
 					if ok && len(pathParams) == 0 {
 						log.Fatalf("No resource IDs defined in Terraform for resource %s", resourceType)
 					}
@@ -229,7 +226,7 @@ func runImport() func(cmd *cobra.Command, args []string) {
 				}
 
 				if len(pathParams) > 0 {
-					endpointsWithResourceIDs = replacePathParams(pathParams, endpoint, resourceType)
+					endpointsWithResourceIDs := replacePathParams(pathParams, endpoint, resourceType)
 					jsonStructData, err = getAPIResponse(result, pathParams, endpointsWithResourceIDs...)
 					if err != nil {
 						log.Infof("error getting API response for resource %s: %s", resourceType, err)
@@ -242,6 +239,7 @@ func runImport() func(cmd *cobra.Command, args []string) {
 						continue
 					}
 				}
+				writeImports(cmd, resourceType, jsonStructData)
 			}
 		} else {
 			var identifier *cfv0.ResourceContainer
@@ -253,6 +251,7 @@ func runImport() func(cmd *cobra.Command, args []string) {
 
 			resources := strings.Split(resourceType, ",")
 			for _, resourceType := range resources {
+				var jsonStructData []interface{}
 				switch resourceType {
 				case "cloudflare_access_application":
 					jsonPayload, _, err := apiV0.ListAccessApplications(context.Background(), identifier, cfv0.ListAccessApplicationsParams{})
@@ -720,58 +719,62 @@ func runImport() func(cmd *cobra.Command, args []string) {
 					fmt.Fprintf(cmd.OutOrStderr(), "%q is not yet supported for state import", resourceType)
 					return
 				}
+				writeImports(cmd, resourceType, jsonStructData)
 			}
 		}
+	}
+}
 
-		// Bring the enumeration into line with `generate` before any resource
-		// addresses are derived from it. Under provider v5 the managed-ruleset
-		// filter in the v4 branch above is unreachable, and `import` has never
-		// sorted, so both the set and the ordering have to be corrected here or
-		// the `_<n>` suffixes below will not match the generated config.
-		dropUnmanageableResources(&jsonStructData, resourceType)
-		sortResourcesForStableNaming(&jsonStructData, resourceType)
+// writeImports outputs the import commands or blocks for one resource type.
+func writeImports(cmd *cobra.Command, resourceType string, jsonStructData []interface{}) {
+	// Bring the enumeration into line with `generate` before any resource
+	// addresses are derived from it. Under provider v5 the managed-ruleset
+	// filter in the v4 branch above is unreachable, and `import` has never
+	// sorted, so both the set and the ordering have to be corrected here or
+	// the `_<n>` suffixes below will not match the generated config.
+	dropUnmanageableResources(&jsonStructData, resourceType)
+	sortResourcesForStableNaming(&jsonStructData, resourceType)
 
-		importFile := hclwrite.NewEmptyFile()
-		importBody := importFile.Body()
-		for i, data := range jsonStructData {
-			var id string
+	importFile := hclwrite.NewEmptyFile()
+	importBody := importFile.Body()
+	for i, data := range jsonStructData {
+		var id string
 
-			if data.(map[string]interface{})["id"] == nil {
-				if accountID != "" {
-					id = accountID
-				}
-
-				if zoneID != "" {
-					id = zoneID
-				}
-			} else {
-				switch data.(map[string]interface{})["id"].(type) {
-				case float64:
-					id = fmt.Sprintf("%d", int(data.(map[string]interface{})["id"].(float64)))
-				default:
-					id = data.(map[string]interface{})["id"].(string)
-				}
+		if data.(map[string]interface{})["id"] == nil {
+			if accountID != "" {
+				id = accountID
 			}
-			idvalue, ok := buildNestedImportAddress(resourceType, id, data.(map[string]interface{}))
-			if !ok {
-				idvalue = buildRawImportAddress(resourceType, id, resourceToEndpoint[resourceType]["get"])
+
+			if zoneID != "" {
+				id = zoneID
 			}
-			if useModernImportBlock {
-				imp := importBody.AppendNewBlock("import", []string{}).Body()
-				imp.SetAttributeRaw("to", hclwrite.TokensForIdentifier(fmt.Sprintf("%s.%s", resourceType, fmt.Sprintf("%s_%s_%d", terraformResourceNamePrefix, id, i))))
-				imp.SetAttributeValue("id", cty.StringVal(idvalue))
-				importFile.Body().AppendNewline()
-			} else {
-				_, _ = fmt.Fprint(cmd.OutOrStdout(), buildTerraformImportCommand(i, resourceType, id, idvalue))
+		} else {
+			switch data.(map[string]interface{})["id"].(type) {
+			case float64:
+				id = fmt.Sprintf("%d", int(data.(map[string]interface{})["id"].(float64)))
+			default:
+				id = data.(map[string]interface{})["id"].(string)
 			}
 		}
-
+		idvalue, ok := buildNestedImportAddress(resourceType, id, data.(map[string]interface{}))
+		if !ok {
+			idvalue = buildRawImportAddress(resourceType, id, resourceToEndpoint[resourceType]["get"])
+		}
 		if useModernImportBlock {
-			// don't format the output; there is a bug in hclwrite.Format that
-			// splits incorrectly on certain characters. instead, manually
-			// insert new lines on the block.
-			_, _ = fmt.Fprint(cmd.OutOrStdout(), string(importFile.Bytes()))
+			imp := importBody.AppendNewBlock("import", []string{}).Body()
+			imp.SetAttributeRaw("to", hclwrite.TokensForIdentifier(fmt.Sprintf("%s.%s", resourceType, fmt.Sprintf("%s_%s_%d", terraformResourceNamePrefix, id, i))))
+			imp.SetAttributeValue("id", cty.StringVal(idvalue))
+			importFile.Body().AppendNewline()
+		} else {
+			_, _ = fmt.Fprint(cmd.OutOrStdout(), buildTerraformImportCommand(i, resourceType, id, idvalue))
 		}
+	}
+
+	if useModernImportBlock {
+		// don't format the output; there is a bug in hclwrite.Format that
+		// splits incorrectly on certain characters. instead, manually
+		// insert new lines on the block.
+		_, _ = fmt.Fprint(cmd.OutOrStdout(), string(importFile.Bytes()))
 	}
 }
 
